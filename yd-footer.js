@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_211__) {
+  if (window.__YD_FOOTER_V3_212__) {
     return;
   }
-  window.__YD_FOOTER_V3_211__ = true;
+  window.__YD_FOOTER_V3_212__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -134,7 +134,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.211', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.212', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2774,7 +2774,7 @@
       '1277': { min: 1, unit: '세트',
                 title: '배고픈 빵떡이 공동구매',
                 headline: '세트를 선택해 주세요.',
-                lead: '단백밥 6가지 맛 각 2팩 12팩 세트 · 배송비 3,900원 · 쿠폰·적립금은 적용되지 않습니다.' },
+                lead: '단백밥 5가지 맛 12팩 세트(그릴드 함박 4팩) · 배송비 3,900원 · 쿠폰·적립금은 적용되지 않습니다.' },
       /* 1278 = 1277 복제 헬찌(@hell_zzie) 공동구매 순수단백 저당 세트 4구성(맛보기 A·B 38,000·39,600 / 실속 C·D 56,600·72,100, 2026-11-19 17:00~11-25). 전 세트 배송비 3,900원(9만원 템플릿)이라 GROUPBUY_FREE_SHIP_IDS에는 넣지 않는다. 상품명에 '순수단백'이 있어 순수단백 계열로 잡히므로 단위 글자는 '세트'로 */
       '1278': { min: 1, unit: '세트',
                 title: '헬찌 공동구매',
@@ -9748,7 +9748,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.211] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.212] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
