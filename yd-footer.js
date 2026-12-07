@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_210__) {
+  if (window.__YD_FOOTER_V3_211__) {
     return;
   }
-  window.__YD_FOOTER_V3_210__ = true;
+  window.__YD_FOOTER_V3_211__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -134,7 +134,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.210', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.211', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2770,7 +2770,7 @@
                 title: '투원제로 공동구매',
                 headline: '세트를 선택해 주세요.',
                 lead: '단백밥 골고루 12팩·20팩 세트 · 20팩 무료배송 · 쿠폰·적립금은 적용되지 않습니다.' },
-      /* 1277 = 1276 복제 배고픈 빵떡이(@hungrybd) 공동구매 단백밥 6가지 맛 12팩 1구성(2026-12-14~18). 배송비 3,900원(1276과 같은 9만원 템플릿)이라 GROUPBUY_FREE_SHIP_IDS에는 넣지 않는다. 상품명에 '돈다리살'이 있어 단위 글자는 '세트'로 */
+      /* 1277 = 1276 복제 배고픈 빵떡이(@hungrybd) 공동구매 단백밥 5가지 맛 12팩 1구성(2026-12-14~18, 12/7 돈다리살 단종으로 함박 4팩). 배송비 3,900원(1276과 같은 9만원 템플릿)이라 GROUPBUY_FREE_SHIP_IDS에는 넣지 않는다. 상품명에 '돈다리살'이 있어 단위 글자는 '세트'로 */
       '1277': { min: 1, unit: '세트',
                 title: '배고픈 빵떡이 공동구매',
                 headline: '세트를 선택해 주세요.',
@@ -3366,9 +3366,10 @@
         desc: '단백질 50g 닭가슴살 도시락 20팩',
         lines: [['닭가슴살 20팩', '오리지널(L) 20팩 · 소스 없음'],
                 ['이런 분께', '소스 없이 담백하게 드시고 싶은 분']] },
-      { re: /프리미엄\s*5\s*종|한식\s*5\s*가지/, kind: 'P', packs: 20, title: '저당 한식 5가지 4팩씩',
-        desc: '저당 한식 5가지를 4팩씩',
-        lines: [['저당 한식 20팩', '훈제오리·그릴드 함박·직화 제육·단짠 불고기·돈다리살 고추장맛 4팩씩'],
+      /* 2026-12-07 돈다리살 고추장맛 단종 — 대표 「함박으로 진행」: 돈다리살 4팩 자리를 그릴드 함박으로(아임웹 옵션 글자는 그대로라 정규식 유지) */
+      { re: /프리미엄\s*5\s*종|한식\s*5\s*가지/, kind: 'P', packs: 20, title: '저당 한식 4가지 · 함박 8팩',
+        desc: '저당 한식 4가지 20팩',
+        lines: [['저당 한식 20팩', '훈제오리·직화 제육·단짠 불고기 4팩씩 + 그릴드 함박 8팩'],
                 ['소스', '양념된 메뉴라 따로 넣지 않아요']] },
       { re: /프리미엄\s*4\s*종|한식\s*4\s*가지/, kind: 'P', packs: 20, title: '저당 한식 4가지 5팩씩',
         desc: '훈제오리·그릴드함박·직화 제육·단짠 불고기 5팩씩', sub: '소스 미제공' },
@@ -9747,7 +9748,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.210] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.211] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
