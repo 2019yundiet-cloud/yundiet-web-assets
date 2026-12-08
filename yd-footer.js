@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_212__) {
+  if (window.__YD_FOOTER_V3_213__) {
     return;
   }
-  window.__YD_FOOTER_V3_212__ = true;
+  window.__YD_FOOTER_V3_213__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -134,7 +134,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.212', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.213', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -9748,7 +9748,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.212] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.213] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
@@ -9820,7 +9820,9 @@
       '수수료: 내 전용 링크로 들어온 고객이 7일 안에 결제하면, (결제금액 − 배송비)의 10%를 드립니다. 여러 링크를 거친 경우 마지막 링크 기준입니다.',
       '할인 없음: 고객은 자사몰 정상 판매가로 구매합니다.',
       '정산: 매월 1일~말일 실적을 다음 달 15일에 계좌이체로 지급합니다. 사업소득 3.3%(소득세 3%·지방소득세 0.3%)를 원천징수합니다. 취소·환불된 주문은 제외됩니다.',
-      '다른 기기에서 구매하거나 링크 없이 들어온 주문은 실적으로 잡히지 않을 수 있습니다.'
+      '다른 기기에서 구매하거나 링크 없이 들어온 주문은 실적으로 잡히지 않을 수 있습니다.',
+      '제품 제공(제품 지원): 윤식단이 제품을 제공하는 경우, 제품을 받은 날부터 20일 안에 내 전용 링크를 넣은 제품 소개 콘텐츠(릴스 또는 피드) 1건을 올려야 합니다.',
+      '미업로드 비용: 20일 안에 콘텐츠를 올리지 않으면 제공받은 제품의 정상 판매가가 청구됩니다.'
     ];
     var PRIVACY = '수집 항목: 이름·인스타그램 아이디·연락처·이메일·은행·예금주·계좌번호·주민등록번호. 목적: 파트너 등록, 수수료 지급, 사업소득 원천징수 신고(소득세법 제145조·제164조). 보관: 계좌·주민등록번호는 암호화 저장하며, 세법상 보관 기간(5년) 경과 후 파기합니다. 동의하지 않으면 참여할 수 없습니다.';
     function q(name) { try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; } }
@@ -9894,6 +9896,8 @@
         '<label>계좌번호</label><input name="account_no" inputmode="numeric" placeholder="숫자만 입력" required>' +
         '<label>주민등록번호 (사업소득 원천징수 신고용)</label><input name="rrn" inputmode="numeric" placeholder="000000-0000000" autocomplete="off" required>' +
         '<div class="yd-pp-sec">동의</div><label class="yd-pp-ck"><input type="checkbox" name="agree_terms"><span>위 <b>참여 조건</b>을 읽고 동의합니다.</span></label>' +
+        '<label class="yd-pp-ck"><input type="checkbox" name="agree_upload_deadline"><span><b>업로드 기한 약속(필수)</b> — 제품을 제공받으면 받은 날부터 20일 안에 전용 링크를 넣은 릴스 또는 피드 1건을 올리겠습니다.</span></label>' +
+        '<label class="yd-pp-ck"><input type="checkbox" name="agree_miss_charge"><span><b>미업로드 비용 약속(필수)</b> — 20일 안에 올리지 않으면 제공받은 제품의 정상 판매가가 청구되는 것에 동의합니다.</span></label>' +
         '<label class="yd-pp-ck"><input type="checkbox" name="agree_privacy"><span><b>개인정보 수집·이용 동의(필수)</b> — ' + esc(PRIVACY) + '</span></label>' +
         '<button class="yd-pp-btn" type="submit">신청하기</button><div class="yd-pp-msg" role="status"></div></form>');
       var f = el.querySelector('form'), msg = el.querySelector('.yd-pp-msg');
@@ -9904,7 +9908,7 @@
         var need = ['name', 'instagram', 'phone', 'bank', 'account_no', 'rrn'];
         for (var i = 0; i < need.length; i++) if (!d[need[i]]) { msg.textContent = '빈 칸을 채워주세요.'; f.elements[need[i]].focus(); return; }
         if (!/^\d{6}-?\d{7}$/.test(d.rrn)) { msg.textContent = '주민등록번호 형식을 확인해 주세요.'; return; }
-        if (!(d.agree_terms && d.agree_privacy)) { msg.textContent = '필수 동의 2개에 체크해 주세요.'; return; }
+        if (!(d.agree_terms && d.agree_upload_deadline && d.agree_miss_charge && d.agree_privacy)) { msg.textContent = '필수 동의 4개에 모두 체크해 주세요.'; return; }
         var b = f.querySelector('button'); b.disabled = true; msg.textContent = '보내는 중…';
         rpc('aff_apply', { p: d }).then(function() {
           f.innerHTML = '<div class="yd-pp-hero"><b>신청이 접수됐어요!</b><p style="margin:8px 0 0;line-height:1.6">확인 후 인스타그램 DM으로 전용 판매 링크와 파트너 센터 주소를 보내드릴게요.</p></div>';
