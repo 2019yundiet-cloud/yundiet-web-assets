@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_214__) {
+  if (window.__YD_FOOTER_V3_215__) {
     return;
   }
-  window.__YD_FOOTER_V3_214__ = true;
+  window.__YD_FOOTER_V3_215__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -134,7 +134,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.214', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.215', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -3015,10 +3015,12 @@
     /* 탭·확인 행 이름: S/L 글자 대신 도시락 이름 (2026-10-01 대표 지시, S 단백질은 라벨 38g) — 탭에서는 줄 단위로 끊어 쓴다 */
     /* 예전 탭 모양(큰 글씨 · 작은 글씨 · 맨 아래 줄)에 이름을 넣는다 (2026-10-01 대표 지시: S=단백질 38g 닭가슴살 도시락, L=단백질 50g 닭가슴살 도시락, 프리미엄=저당 한식 도시락, 밥도감=맛있는 도시락 [밥도감]) */
     var CATEGORY_LINES = { S: ['단백질 38g', '닭가슴살 도시락', '325g'], L: ['단백질 50g', '닭가슴살 도시락', '420g'], P: ['저당 한식', '도시락', ''], B: ['맛있는', '도시락', '[밥도감]'] };
-    var categoryLines = function(v) { return CATEGORY_LINES[v] || CATEGORY_LINES.L; };
+    /* 1260(광고 랜딩, 2026-12-16 대표 지시): 첫 옵션 = [S]오리지널 4,990원. S 한 가지뿐이라 탭을 따로 두지 않고 닭가슴살 탭 맨 위에 같이 보인다(카드 설명은 '단백질 38g' 그대로) */
+    var sWithL = flowIdx === '1260';
+    var categoryLines = function(v) { return sWithL && v === 'L' ? ['단백질 38·50g', '닭가슴살 도시락', '325·420g'] : CATEGORY_LINES[v] || CATEGORY_LINES.L; };
     var categoryLabel = function(v) {
       if (!tab4On) return v === 'S' ? '단백밥 S' : v === 'P' ? '프리미엄' : '단백밥 L';
-      var l = categoryLines(v);
+      var l = CATEGORY_LINES[v] || CATEGORY_LINES.L;
       return l[0] + ' ' + l[1] + (v === 'B' ? ' ' + l[2] : '');
     };
 
@@ -3219,12 +3221,13 @@
       if (!tab4On) return sizeTabsLegacy(s, available);
       var counts = { S: 0, L: 0, P: 0, B: 0 };
       s.req.forEach(function(x) { counts[flowCategoryOf(x.label)] += x.qty; });
+      if (sWithL) counts.L += counts.S;
       var tabPrice = flowIdx === '1251' ? { S: '4,800원', L: '4,990원' } : {};
       available = available && available.length ? available : ['S', 'L', 'P'];
       /* 탭이 1개뿐이면(도매 1111) 고를 것이 없으니 탭 줄을 숨긴다 */
       if (available.length === 1) return '';
       return '<div class="yd-bs-category-grid is-named is-count-' + available.length + '" role="group" aria-label="도시락 종류 선택">' + available.map(function(v) {
-        var l = categoryLines(v), name = categoryLabel(v);
+        var l = categoryLines(v), name = sWithL && v === 'L' ? l[0] + ' ' + l[1] : categoryLabel(v);
         var price = tabPrice[v] ? '<em class="yd-bs-cat-price">' + tabPrice[v] + '</em>' : '';
         var foot = l[2] ? '<b class="yd-bs-size-guide">' + l[2] + '</b>' : '';
         return '<button class="yd-bs-category ' + (activeTab === v ? 'is-selected' : '') + '" data-category="' + v + '" aria-label="' + name + ', ' + counts[v] + '개 선택" aria-pressed="' + (activeTab === v) + '"><strong class="is-wide">' + l[0] + '</strong><span>' + l[1] + '</span>' + price + foot + '</button>';
@@ -3531,6 +3534,7 @@
             });
           });
           if (!availableSizes.length) availableSizes = ['L'];
+          if (sWithL && availableSizes.indexOf('L') > -1) availableSizes = availableSizes.filter(function(v) { return v !== 'S'; });
           /* 1263(급찐급빠 광고 전용 랜딩): 페이지·광고가 '420g 10종'이라 첫 탭을 L로 연다(S 1종 탭으로 열리면 메뉴가 안 보이는 문제) */
           if (activeTab === null && flowIdx === '1263' && availableSizes.indexOf('L') > -1) activeTab = 'L';
           /* 밥도감+단백밥 상품(672·1264·1265·1266)은 단백질 50g 탭으로 연다 (2026-10-19 대표 지시: 단백밥 상품인데 밥도감이 먼저 보이면 안 됨 → 50g 기본) */
@@ -3541,7 +3545,7 @@
           if (activeTab === null && tab4On && availableSizes.indexOf('L') > -1) activeTab = 'L';
           if (activeTab === null || availableSizes.indexOf(activeTab) === -1) activeTab = availableSizes[0];
           var items = [];
-          s.cat.groups.forEach(function(g) { if (g.main) g.items.forEach(function(it) { if (flowCategoryOf(it[0]) === activeTab) items.push(it); }); });
+          s.cat.groups.forEach(function(g) { if (g.main) g.items.forEach(function(it) { if (flowCategoryOf(it[0]) === activeTab || (sWithL && activeTab === 'L' && flowCategoryOf(it[0]) === 'S')) items.push(it); }); });
           /* 새 옵션창은 카드 왼쪽 S/L/P 글자 꼬리표를 뺀다(탭 이름이 종류를 알려 준다) */
           body = sizeTabs(s, availableSizes) + (activeTab === 'P' ? premiumNotice() : '') + menuCards(items, s, tab4On ? '' : (activeTab === 'P' ? 'P' : activeTab));
         } else {
@@ -9753,7 +9757,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.214] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.215] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
