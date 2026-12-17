@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_216__) {
+  if (window.__YD_FOOTER_V3_217__) {
     return;
   }
-  window.__YD_FOOTER_V3_216__ = true;
+  window.__YD_FOOTER_V3_217__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -79,6 +79,11 @@
     min: 6,
     UNIT_PRICE: 5190,
     sepShip: { 650: 1 },
+    /* 2026-12-17 대표 「합산 20팩으로 정하자」: 단백밥(672)·밥도감(1262)·할인 시험 상품(1298, 할인 한식 포함)과 그 할인몰 복제(1282·1283)를 합쳐 한 주문 20팩까지.
+       소스·아이스팩·다른 상품·광고 랜딩(1260 등)·세트·공동구매는 안 센다. 개편 화면 mall2.js capIt·capOp·CAP과 같은 기준 */
+    cap: 20,
+    capIds: { 672: 1, 1262: 1, 1298: 1, 1282: 1, 1283: 1 },
+    capOffer: /^\s*\[(?:저당 )?한식 추가혜택\]/,
     name: '단백밥·밥도감'
   };
   function groupMinOff() { return /[?&]yd_groupmin=0(?:&|$)/.test(location.search); }
@@ -101,12 +106,15 @@
      반환: hasGroup(단백밥·밥도감 줄 있음) · packs(합산 팩, 표시용) · all(통밀빵·아이스팩 뺀 할인 뒤 금액 합) ·
            other(그중 단백밥·밥도감이 아닌 상품) · low(단백밥·밥도감 최저 1팩 값) */
   function groupMinTally(items) {
-    const t = { hasGroup: false, packs: 0, all: 0, other: 0, low: 0 };
+    const t = { hasGroup: false, packs: 0, all: 0, other: 0, low: 0, capPacks: 0 };
     (items || []).forEach(function(it) {
       if (!it || it.selected === false) return;
       const pi = Number(it.product && it.product.prod_idx) || 0;
       const opts = Array.isArray(it.options) ? it.options : [];
       const grp = groupMinIsItem(it);
+      if (GROUP_MIN.capIds[pi]) opts.forEach(function(o) {
+        if (groupMinReqOpt(o) || GROUP_MIN.capOffer.test((o.value_name_list || []).join(' '))) t.capPacks += Number(o.count) || 0;
+      });
       if (grp) {
         t.hasGroup = true;
         opts.forEach(function(o) {
@@ -130,11 +138,12 @@
     const need = groupMinAmount(t.low);
     const byOther = t.hasGroup && t.other > 0;
     const short = t.hasGroup && !byOther ? Math.max(0, need - t.all) : 0;
-    return { ok: !short, short: short, need: need, byOther: byOther, hasGroup: t.hasGroup, packs: t.packs, all: t.all, other: t.other };
+    const over = Math.max(0, (t.capPacks || 0) - GROUP_MIN.cap);
+    return { ok: !short && !over, over: over, capPacks: t.capPacks || 0, short: short, need: need, byOther: byOther, hasGroup: t.hasGroup, packs: t.packs, all: t.all, other: t.other };
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.216', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.217', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -3143,8 +3152,11 @@
       /* 장바구니에 단백밥·밥도감이 아닌 상품이 있으면 금액과 상관없이 담을 수 있다(10/21 대표 2차) */
       var byOther = !!(groupCart && groupCart.other > 0);
       var shortWon = byOther ? 0 : Math.max(0, need - amt);
-      return { ready: !!groupCart, need: need, amt: amt, inCart: inCart, byOther: byOther, shortWon: shortWon, minL: minL, shortL: shortL,
-               ok: s.reqQty > 0 && !shortWon && !shortL };
+      var capIn = groupCart ? groupCart.capPacks || 0 : 0;
+      var capSel = GROUP_MIN.capIds[flowIdx] ? s.reqQty + s.opt.reduce(function(sum, x) { return sum + (GROUP_MIN.capOffer.test(x.label) ? x.qty || 0 : 0); }, 0) : 0;
+      var over = capSel && !groupMinOff() ? Math.max(0, capIn + capSel - GROUP_MIN.cap) : 0;
+      return { ready: !!groupCart, need: need, amt: amt, inCart: inCart, byOther: byOther, shortWon: shortWon, minL: minL, shortL: shortL, over: over, capIn: capIn,
+               ok: s.reqQty > 0 && !shortWon && !shortL && !over };
     }
     /* 1·3단계에서 다음으로/담기가 되는지 */
     function stepQtyOk(s) { return cfg.group ? groupNeed(s).ok : s.reqQty >= cfg.min; }
@@ -3455,6 +3467,7 @@
         var cartNote = g.inCart ? '(장바구니 ' + groupMinWon(g.inCart) + ' 포함)' : '';
         return '<div class="yd-bs-min ' + (g.ok ? 'is-ok' : '') + '" aria-live="polite">' + (g.ok
           ? (g.byOther ? '장바구니의 다른 상품과 함께라 금액과 상관없이 주문할 수 있어요.' : '주문할 수 있어요. 총 ' + groupMinWon(g.amt) + cartNote)
+          : g.over ? GROUP_MIN.name + '은 합쳐서 ' + GROUP_MIN.cap + '팩까지 담을 수 있어요 · ' + g.over + '팩 빼 주세요' + (g.capIn ? '(장바구니 ' + g.capIn + '팩 포함)' : '')
           : g.shortL ? '이 상품은 ' + g.minL + '개부터 담을 수 있어요 · 현재 ' + s.reqQty + '개, ' + g.shortL + '개 더'
           : !s.reqQty ? (g.byOther ? '메뉴를 1개 이상 골라 주세요.' : GROUP_MIN.name + '만 담으면 ' + groupMinWon(g.need) + ' 이상부터 주문돼요. 순수단백·볶음밥·반찬·세트 같은 다른 상품과 함께면 금액과 상관없어요.')
           : '현재 ' + groupMinWon(g.amt) + cartNote + ' · ' + groupMinWon(g.shortWon) + ' 더 골라 주세요(' + GROUP_MIN.name + '만 담으면 ' + groupMinWon(g.need) + '부터, 다른 상품과 함께면 금액 상관없음).') + '</div>';
@@ -3602,6 +3615,7 @@
     /* 아래 합계 줄 앞머리: '31,140원까지 N원 더' 또는 '6개부터 · N개 더' */
     function groupFootNeed(s) {
       var g = groupNeed(s);
+      if (g.over) return '<b class="yd-bs-gm-need">최대 ' + GROUP_MIN.cap + '팩 · ' + g.over + '팩 빼 주세요</b> · ';
       if (g.shortL) return '<b class="yd-bs-gm-need">' + g.minL + '개부터 · ' + g.shortL + '개 더</b> · ';
       if (g.shortWon) return '<b class="yd-bs-gm-need">' + groupMinWon(g.need) + '까지 ' + groupMinWon(g.shortWon) + ' 더</b> · ';
       return '';
@@ -3626,7 +3640,7 @@
       /* 금액 미달이면 막힌 버튼에 '얼마 더'를 바로 적는다(관리자 최소 수량이 남았으면 '몇 개 더') */
       if (cfg.group && step === 1 && s && !canNext(s)) {
         var g = groupNeed(s);
-        return !s.reqQty ? '메뉴를 골라주세요' : g.shortL ? g.shortL + '개 더 골라주세요' : groupMinWon(g.shortWon) + ' 더 골라주세요';
+        return !s.reqQty ? '메뉴를 골라주세요' : g.over ? g.over + '팩 빼 주세요' : g.shortL ? g.shortL + '개 더 골라주세요' : groupMinWon(g.shortWon) + ' 더 골라주세요';
       }
       return '다음으로';
     };
@@ -3991,6 +4005,8 @@
       const g = groupGate || { need: groupMinAmount(0), short: 0, all: 0 };
       /* 2026-10-21 대표 3차: 개편 화면이 골라 담으면 바로 장바구니에 넣으므로(금액이 모자라도 담김), 장바구니 페이지가 마지막 관문 —
          모자라면 주문 버튼 위에 안내 줄을 계속 띄운다(개편 서랍 mall2.js dwarn과 같은 문구). 주문 버튼은 흐리게·누르면 막힘 */
+      if (g.over) return '<b>' + GROUP_MIN.name + '은 합쳐서 ' + GROUP_MIN.cap + '팩까지 주문돼요</b> · 지금 ' + g.capPacks + '팩, ' + g.over + '팩 빼 주세요' +
+        '<br><small>더 필요하시면 나눠서 주문해 주세요</small>';
       return '<b>' + GROUP_MIN.name + '만 담으면 ' + groupMinWon(g.need) + ' 이상부터 주문돼요</b> · 지금 ' + groupMinWon(g.all) + ', ' + groupMinWon(g.short) + ' 더 <a href="/shop_view/?idx=672">더 고르기</a>' +
         '<br><small>순수단백·볶음밥·반찬·세트 같은 다른 상품을 함께 담으면 금액과 상관없이 주문돼요(통밀빵 제외)</small>';
     }
@@ -9762,7 +9778,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.216] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.217] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
