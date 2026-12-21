@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_217__) {
+  if (window.__YD_FOOTER_V3_218__) {
     return;
   }
-  window.__YD_FOOTER_V3_217__ = true;
+  window.__YD_FOOTER_V3_218__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -143,7 +143,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.217', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.218', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -260,6 +260,16 @@
     }
   }
 
+  /* 가입 선택 화면 링크에 현재 페이지 back_url 부착 (2026-12-22, 고객 서정원 건: 상단 띠지 3초 회원가입 뒤 상품으로 못 돌아옴) */
+  function ydJoinBackHref(href) {
+    try {
+      if (!href || href.indexOf('back_url=') !== -1) { return href; }
+      var here = window.location.pathname + window.location.search;
+      if (/^\/(login|site_join|oauth)/.test(window.location.pathname)) { return href; }
+      return href + (href.indexOf('?') === -1 ? '?' : '&') + 'back_url=' + encodeURIComponent(window.btoa(here));
+    } catch (err) { return href; }
+  }
+
   /* ═══ 상단 띠지 회원가입 vs 카카오채널 A/B 실험 (2026-08-17) ═══
      - 비회원만 실험에 포함: 기존 회원에게 회원가입 안을 노출하지 않는다.
      - 브라우저별 A/B 50:50 최초 배정 후 localStorage로 고정한다.
@@ -356,8 +366,10 @@
         if (link.textContent !== config.copy) {
           link.textContent = config.copy;
         }
-        if (link.getAttribute('href') !== config.href) {
-          link.setAttribute('href', config.href);
+        /* 2026-12-22 수리: 가입 뒤 보던 페이지로 돌아오게 back_url 부착(없으면 가입 후 마이페이지 등 기본 화면으로 떨어져 구매가 끊김) */
+        var joinHref = ydJoinBackHref(config.href);
+        if (link.getAttribute('href') !== joinHref) {
+          link.setAttribute('href', joinHref);
         }
         link.setAttribute('data-yd-top-banner-experiment', exp.experimentId);
         link.setAttribute('data-yd-top-banner-variant', variant);
@@ -9778,7 +9790,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.217] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.218] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
