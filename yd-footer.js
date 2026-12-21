@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_218__) {
+  if (window.__YD_FOOTER_V3_219__) {
     return;
   }
-  window.__YD_FOOTER_V3_218__ = true;
+  window.__YD_FOOTER_V3_219__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -143,7 +143,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.218', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.219', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -6224,6 +6224,23 @@
      B안 문구의 실제 혜택은 회원가입 후 자동발행되는 가입쿠폰 5종이다.
      중복 혜택인 과거 친구추가 다운로드 쿠폰 5종은 쿠폰함·다운로드 모달에서 숨긴다.
      기발급 쿠폰 사용은 영향 없음(장바구니 적용 UI는 보유 쿠폰 기준). */
+  /* 가입 선택 링크 전체 back_url 보정 (2026-12-22): 띠지 외에 아임웹 위젯으로 직접 걸린 [카카오 채널 추가] 버튼도 같은 문제 */
+  function bindJoinLinkBack() {
+    function sweep() {
+      if (/^\/(login|site_join|oauth)/.test(window.location.pathname || '')) { return; }
+      var n = 0;
+      qsa('a[href*="site_join_type_choice"]').forEach(function(a) {
+        var h = a.getAttribute('href') || '';
+        if (h.indexOf('back_url=') !== -1) { return; }
+        var nh = ydJoinBackHref(h);
+        if (nh !== h) { a.setAttribute('href', nh); n++; }
+      });
+      if (n) { ydMark('joinLinkBack', true, 'back_url 부착 ' + n + '건'); }
+    }
+    sweep();
+    ensureObserver('joinLinkBack', sweep);
+  }
+
   function bindFriendPackCouponHide() {
     var HIDE_TEXT = '친구추가-첫구매';
     function sweep() {
@@ -9765,6 +9782,7 @@
     bindTraceOverlay();
     bindSignupPayResume();
     bindFriendPackCouponHide();
+    bindJoinLinkBack();
     bindMagazineJourney();
     bindOnsitePopups();
     bindBoostCouponResume();
@@ -9790,7 +9808,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.218] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.219] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
