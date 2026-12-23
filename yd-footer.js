@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_220__) {
+  if (window.__YD_FOOTER_V3_221__) {
     return;
   }
-  window.__YD_FOOTER_V3_220__ = true;
+  window.__YD_FOOTER_V3_221__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -146,7 +146,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.220', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.221', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -3189,7 +3189,8 @@
     var ABS_PRICE_BASE = { '1261': 62590, '1269': 65520, '1274': 59400, '1275': 65370, '1276': 60480, '1277': 65880, '1278': 38000, '1279': 62400, '1280': 60720, '1293': 40500, '1295': 58800, '1297': 66700 };
     var priceLabel = function(p) { if (ABS_PRICE_BASE[flowIdx]) return money(ABS_PRICE_BASE[flowIdx] + (p || 0)); return p === null ? (cfg.family === 'soonsu' ? '' : '선택 후 금액 반영') : p ? (p > 0 ? '+ ' : '- ') + money(Math.abs(p)) : '추가금 없음'; };
     var saucePattern = /볼케이노|양념치킨|블랙\s*알리오|블랙알리오|데리야끼|바베큐/;
-    var hasSeparateSauce = function(name) { return !/\(소스X\)/.test(name) && saucePattern.test(name); };
+    /* 2026-12-23 대표 「볼케이노 이대로」: 이름에 「(소스 포함)」이 붙은 새 도시락은 소스를 입혀 나와 소스가 따로 가지 않는다 */
+    var hasSeparateSauce = function(name) { return !/\(소스X\)|소스\s*포함/.test(name) && saucePattern.test(name); };
 
     /* 밥도감 12종 메뉴 설명 1차 초안(2026-10-01 대표 지시, 미리보기 전용) — 단백질은 672 상세 라벨, 재료는 밥도감 정본 v2.16 레시피
        (출처 정리본: vs:code/yundiet-menu-share/build.py). 옵션 번호가 바뀌어도 맞도록 메뉴 이름으로 찾는다 */
@@ -3216,6 +3217,7 @@
       if (cfg && cfg.scheme === 'size' && category === 'B') return bapdogamMenuDescription(name);
       if (!cfg || cfg.family !== 'danbaekbap' || cfg.scheme !== 'size') return '';
       var clean = normalizeT(String(name).replace(/\[[^\]]*\]/g, ' ').replace(/[🌶️]/g, ' '));
+      if (/소스\s*포함/.test(clean)) return /볼케이노/.test(clean) ? '매콤한 볼케이노 소스를 입힌 단백질 50g · 당류 4.5g 도시락' : '소스를 입혀 나오는 닭가슴살 도시락';
       if (category === 'S' && hasSeparateSauce(name)) return '오리지널S+저당소스가 별도 제공됩니다.';
       if (category === 'S') return '단백질 38g의 식단 정석 닭가슴살 도시락';
       if (/쌈장\s*제육/.test(clean)) return '구수한 저당 쌈장에 부드러운 목전지를 볶아 깊은 감칠맛을 살린 단백질 32g 도시락';
@@ -3438,6 +3440,19 @@
       var kind = /밥도감/.test(name) ? 'B' : /올인원/.test(name) ? 'mix' : premiumPattern.test(name) ? 'P' : 'L';
       return { order: 99, kind: kind, packs: setPacksOf(name), title: title, desc: '', sub: '' };
     }
+    /* 2026-12-23 대표 「볼케이노 이대로」: 소스가 떨어져 소스 포함 도시락으로 바뀐 세트는 상세에 「○○ 단백밥 소스 포함 안내」 그림이 올라간다(soldout-ops/switch).
+       그 그림이 있을 때만 구성 줄의 그 소스 자리를 새 도시락으로 적는다 — 그림을 빼면(되돌리기) 글도 저절로 예전으로 */
+    var SAUCE_IN = [['데리야끼', '매콤카레'], ['블랙알리오', '마늘간장'], ['양념치킨', '양념치킨'], ['볼케이노', '볼케이노'], ['바베큐', '바베큐']];
+    function sauceInLine(text) {
+      var on = function(x) { return !!document.querySelector('img[alt="' + x[1] + ' 단백밥 소스 포함 안내"]'); };
+      var gone = SAUCE_IN.filter(on), left = SAUCE_IN.filter(function(x) { return !on(x); });
+      if (!gone.length) return text;
+      return String(text).replace(/오리지널 (\d+)팩 \+ 저당소스 5종 (\d+)개씩\([^)]*\)/, function(_, n, each) {
+        n = Number(n); each = Number(each);
+        return '오리지널 ' + (n - each * gone.length) + '팩 + ' + gone.map(function(x) { return x[1] + ' 단백밥(소스 포함) ' + each + '팩'; }).join(' + ') +
+          (left.length ? ' + 저당소스 ' + left.length + '종 ' + each + '개씩(' + (each === 1 ? left.map(function(x) { return x[0]; }).join('·') : left.length * each + '개') + ')' : '');
+      });
+    }
     function setCards(s) {
       var base = productBasePrice();
       var mains = [];
@@ -3458,7 +3473,7 @@
             '<strong class="yd-bs-set-title">' + escT(info.title) + '</strong>' +
             (info.desc ? '<span class="yd-bs-set-desc">' + escT(info.desc) + '</span>' : '') +
             (info.sub ? '<span class="yd-bs-set-sub">' + escT(info.sub) + '</span>' : '') +
-            (info.lines ? '<span class="yd-bs-set-lines">' + info.lines.map(function(l) { return '<span class="yd-bs-set-line"><b>' + escT(l[0]) + '</b>' + escT(l[1]) + '</span>'; }).join('') + '</span>' : '') +
+            (info.lines ? '<span class="yd-bs-set-lines">' + info.lines.map(function(l) { return '<span class="yd-bs-set-line"><b>' + escT(l[0]) + '</b>' + escT(sauceInLine(l[1])) + '</span>'; }).join('') + '</span>' : '') +
             '<span class="yd-bs-set-price"><b>' + (base > 0 ? money(r.price) : priceLabel(r.price)) + '</b>' + ship + '</span>' +
           '</button>' +
           '<span class="yd-bs-set-side">' + (info.packs ? '<span class="yd-bs-set-packs" aria-hidden="true">' + info.packs + '<small>팩</small></span>' : '<span></span>') +
@@ -9885,7 +9900,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.220] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.221] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
