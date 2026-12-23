@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_221__) {
+  if (window.__YD_FOOTER_V3_222__) {
     return;
   }
-  window.__YD_FOOTER_V3_221__ = true;
+  window.__YD_FOOTER_V3_222__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -146,7 +146,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.221', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.222', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2852,7 +2852,7 @@
     var normalizeT = function(s){ return String(s||'').replace(/ /g,' ').replace(/\s+/g,' ').trim(); };
     var numberFrom = function(s){ return Number(String(s||'').replace(/[^0-9-]/g,'')) || 0; };
 
-    var step = 1, activeTab = null, cartPopup = false, bootAttempts = 0, rafId = 0, followupTimer = 0, prevLv1Sel = '';
+    var step = 1, activeTab = null, cartPopup = false, rafId = 0, followupTimer = 0, prevLv1Sel = '';
     var wrapLabels = [], prevMainsLen = 0;
     var flowBooted = false, bootWatcher = null, bootLoadedAt = 0;
     var cartSubtotal = 0, cartSubtotalReady = false, cartSubtotalLoading = false;
@@ -3896,32 +3896,86 @@
       }
     }, 10000);
 
-    function initialiseFlow() {
-      var source = document.querySelector('#prod_detail .goods_wrapper');
-      var selected = document.getElementById('prod_selected_options');
-      var optionReady = document.querySelector(ydOptSel('#prod_options '));
+    /* 옵션을 기다리는 규칙 (2026-12-23 수리: 단추가 가끔 안 뜨던 문제)
+       예전에는 '횟수 240번'으로 셌는데, 화면이 바뀔 때마다 감시자가 initialiseFlow를 또 부르고 그때마다 30ms 되풀이가 하나씩 늘어
+       7초 분량이 0.7~2초 만에 바닥났다 → load_option.cm 답이 1초만 늦어도 '옵션 없는 상품'으로 잘못 보고 옵션창을 지웠다.
+       이제 ① 시간으로 센다 ② 되풀이는 언제나 하나 ③ 아임웹이 화면에 적어 둔 필수 옵션 개수로 옵션이 올 상품인지 먼저 안다
+       ④ 포기한 뒤에도 60초까지 지켜보다 옵션이 오면 되살린다(손님이 기본 옵션 창을 이미 만졌으면 그대로 둔다). */
+    var bootStartedAt = Date.now(), bootTimer = 0, bootGaveUp = false, nativeTouched = false, requireCount = null;
+    var BOOT_WAIT_MS = { yes: 10000, unknown: 7200, no: 600 }, BOOT_REVIVE_MS = 60000;
+    /* SITE_SHOP_DETAIL.initDetail({… "require_option_count":1 …}) — 숫자를 못 찾으면 null(모름) */
+    function readRequireCount() {
+      if (requireCount !== null) return requireCount;
+      var list = document.scripts;
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].src) continue;
+        var txt = list[i].textContent || '';
+        if (txt.indexOf('SITE_SHOP_DETAIL.initDetail(') === -1) continue;
+        var m = txt.match(/"require_option_count"\s*:\s*"?(\d+)/);
+        if (m) { requireCount = parseInt(m[1], 10); return requireCount; }
+      }
+      return null;
+    }
+    function flowReady() {
+      return document.querySelector('#prod_detail .goods_wrapper') && document.getElementById('prod_selected_options') &&
+             document.querySelector(ydOptSel('#prod_options '));
+    }
+    function stopBootWait() {
+      if (bootWatcher) { bootWatcher.disconnect(); bootWatcher = null; }
+      window.clearTimeout(bootTimer); bootTimer = 0;
+      document.removeEventListener('click', markNativeTouched, true);
+    }
+    function markNativeTouched(event) {
+      var t = event.target;
+      if (t && t.closest && t.closest('#prod_options, #prod_selected_options, #prod_detail .buy_btns, #prod_detail .defualt-cart, #prod_detail ._btn_cart')) nativeTouched = true;
+    }
+    function giveUpBoot() {
+      bootGaveUp = true;
+      /* 옵션 없는 상품(단일 구매형 등) — 플로우 미적용, 흔적 없이 제거 + 네이티브 복원 */
+      root.remove();
+      document.documentElement.classList.add('yd-bs-native-visible');
+      document.addEventListener('click', markNativeTouched, true);
+      if (requireCount > 0) ydMark('optionFlow', false, '옵션 도착 지연 — 네이티브로 임시 전환');
+      else ydMark('optionFlow', true, '옵션 없는 상품 — 네이티브 유지');
+    }
+    /* 30ms마다 한 번(포기한 뒤에는 500ms) 확인 — 되풀이는 이 함수 하나만 건다 */
+    function bootTick() {
+      bootTimer = 0;
       if (flowBooted) return;
-      if (!source || !selected || !optionReady) {
-        bootAttempts += 1;
-        if (bootAttempts === 1) {
-          /* DOM 변화 감시로 옵션이 뜨는 즉시 부팅 (폴링 대기 없음) */
-          bootWatcher = new MutationObserver(function() { initialiseFlow(); });
-          bootWatcher.observe(document.documentElement, { childList: true, subtree: true });
-        }
-        /* 로드 완료 후 1.5초 내 옵션이 없으면 옵션 없는 상품으로 조기 판정 (네이티브 UI 복원) */
-        var loadDone = document.readyState === 'complete';
-        if (loadDone && !bootLoadedAt) { bootLoadedAt = Date.now(); }
-        var noOptionProduct = loadDone && bootLoadedAt && (Date.now() - bootLoadedAt > 1500) && !document.querySelector('#prod_options a');
-        if (bootAttempts < 240 && !noOptionProduct) { setTimeout(initialiseFlow, 30); return; }
-        if (bootWatcher) bootWatcher.disconnect();
-        /* 옵션 없는 상품(단일 구매형 등) — 플로우 미적용, 흔적 없이 제거 + 네이티브 복원 */
-        root.remove();
-        document.documentElement.classList.add('yd-bs-native-visible');
-        ydMark('optionFlow', true, '옵션 없는 상품 — 네이티브 유지');
+      if (flowReady()) { initialiseFlow(); if (flowBooted) return; }
+      var waited = Date.now() - bootStartedAt;
+      if (!bootGaveUp) {
+        if (document.readyState === 'complete' && !bootLoadedAt) bootLoadedAt = Date.now();
+        /* 옵션 칸 자체가 없는 화면(품절 등)은 옵션 개수가 적혀 있어도 기다리지 않는다 */
+        var hasSlot = document.getElementById('prod_options') && document.getElementById('prod_selected_options');
+        var kind = requireCount === null ? 'unknown' : requireCount > 0 && hasSlot ? 'yes' : 'no';
+        /* 로드 완료 후 1.5초 내 옵션이 없으면 옵션 없는 상품으로 조기 판정 — 옵션이 올 상품에는 쓰지 않는다 */
+        var noOptionProduct = kind !== 'yes' && bootLoadedAt && (Date.now() - bootLoadedAt > 1500) && !document.querySelector('#prod_options a');
+        if (waited > BOOT_WAIT_MS[kind] || noOptionProduct) giveUpBoot();
+      }
+      if (bootGaveUp && (nativeTouched || waited > BOOT_REVIVE_MS)) { stopBootWait(); return; }
+      bootTimer = window.setTimeout(bootTick, bootGaveUp ? 500 : 30);
+    }
+
+    function initialiseFlow() {
+      if (flowBooted) return;
+      if (!flowReady()) {
+        if (bootWatcher || bootTimer) return;
+        readRequireCount();
+        /* DOM 변화 감시로 옵션이 뜨는 즉시 부팅 (폴링 대기 없음) — 확인만 하고 되풀이는 늘리지 않는다 */
+        bootWatcher = new MutationObserver(function() { if (!bootGaveUp && flowReady()) initialiseFlow(); });
+        bootWatcher.observe(document.documentElement, { childList: true, subtree: true });
+        bootTimer = window.setTimeout(bootTick, 30);
         return;
       }
+      if (bootGaveUp) {
+        /* 늦게 온 옵션 — 다른 플로우가 이미 섰거나 손님이 기본 옵션 창을 쓰는 중이면 건드리지 않는다 */
+        if (nativeTouched || document.getElementById('yd-bs-root')) { nativeTouched = true; return; }
+        document.documentElement.appendChild(root);
+        document.documentElement.classList.remove('yd-bs-native-visible');
+      }
       flowBooted = true;
-      if (bootWatcher) bootWatcher.disconnect();
+      stopBootWait();
       buildFlowCfg();
       /* 윤식단은 goods_wrapper가 상품 전체를 감싸므로 옵션 UI 요소만 개별 숨김 */
       var HIDE_SELECTORS = '#prod_options, #prod_selected_options, #prod_detail .categorize-mobile.buy_btns, #prod_detail .buy_btns, #prod_detail a.btn.defualt-cart, #prod_detail .defualt-cart, #prod_detail .today_arrival_wrap';
@@ -9900,7 +9954,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.221] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.222] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
