@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_223__) {
+  if (window.__YD_FOOTER_V3_224__) {
     return;
   }
-  window.__YD_FOOTER_V3_223__ = true;
+  window.__YD_FOOTER_V3_224__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.223', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.224', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -3223,7 +3223,10 @@
       if (cfg && cfg.scheme === 'size' && category === 'B') return bapdogamMenuDescription(name);
       if (!cfg || cfg.family !== 'danbaekbap' || cfg.scheme !== 'size') return '';
       var clean = normalizeT(String(name).replace(/\[[^\]]*\]/g, ' ').replace(/[🌶️]/g, ' '));
-      if (/소스\s*포함/.test(clean)) return /볼케이노/.test(clean) ? '매콤한 볼케이노 소스를 입힌 단백질 50g · 당류 4.5g 도시락' : '소스를 입혀 나오는 닭가슴살 도시락';
+      if (/소스\s*포함/.test(clean)) return /볼케이노/.test(clean) ? '매콤한 볼케이노 소스를 입힌 단백질 50g · 당류 4.5g 도시락'
+        : /매콤카레/.test(clean) ? '매콤한 카레 소스를 입힌 단백질 50g · 당류 4.6g 도시락' : /바베큐/.test(clean) ? '매콤석갈비 소스를 입힌 단백질 50g · 당류 4.5g 도시락'
+        : /양념치킨/.test(clean) ? '달콤 매콤한 양념치킨 소스를 입힌 단백질 50g · 당류 4.9g 도시락' : /마늘간장/.test(clean) ? '짭조름한 마늘간장 소스를 입힌 단백질 50g · 당류 3.1g 도시락'
+        : '소스를 입혀 나오는 닭가슴살 도시락';
       if (category === 'S' && hasSeparateSauce(name)) return '오리지널S+저당소스가 별도 제공됩니다.';
       if (category === 'S') return '단백질 38g의 식단 정석 닭가슴살 도시락';
       if (/쌈장\s*제육/.test(clean)) return '구수한 저당 쌈장에 부드러운 목전지를 볶아 깊은 감칠맛을 살린 단백질 32g 도시락';
@@ -9963,7 +9966,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.223] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.224] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
