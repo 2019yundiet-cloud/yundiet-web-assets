@@ -2549,6 +2549,18 @@ body.yd-bs-cart-choice-active #shop_detail_add_cart_alarm{display:none!important
   .yd-pop-card.yd-pop-on { transform: translateY(0); }
   .yd-pop-later { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
+.yd-hd-card { background: #FFFDF9; color: #151B16; max-width: 380px; max-height: 94vh; overflow-y: auto; word-break: keep-all; letter-spacing: -0.025em; text-align: left; padding: 34px 26px 24px; border-radius: 24px; box-sizing: border-box; }
+.yd-hd-card * { box-sizing: border-box; }
+.yd-hd-card .yd-pop-x { top: 20px; right: 16px; background: transparent; box-shadow: none; color: #8A8F88; }
+.yd-hd-kick { margin: 0 0 12px; font-size: 14px; font-weight: 600; line-height: 1.4; color: #5F665F; }
+.yd-hd-title { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.36; color: #2A341E; }
+.yd-hd-sub { margin: 10px 0 0; font-size: 14.5px; font-weight: 500; line-height: 1.5; color: #5F665F; }
+.yd-hd-rows { margin: 28px 0 0; padding: 0; list-style: none; border-top: 1px solid #E4E6DC; }
+.yd-hd-rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid #E4E6DC; font-size: 15.5px; line-height: 1.4; color: #5F665F; white-space: nowrap; }
+.yd-hd-rows b { font-weight: 700; color: #2A341E; }
+.yd-hd-note { margin: 16px 0 0; font-size: 13px; line-height: 1.55; color: #6B716A; }
+.yd-hd-ok { display: block; width: 100%; margin: 26px 0 0; padding: 17px; border: 0; border-radius: 14px; background: #2A341E; color: #FFFDF9; font-size: 16px; font-weight: 700; cursor: pointer; }
+@media (max-width: 480px) { .yd-hd-card { max-width: none; border-radius: 24px 24px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } }
 .yd-pop-toast { word-break: keep-all; position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); z-index: 100100; background: rgba(25, 25, 25, 0.94); color: #fff; padding: 13px 18px; border-radius: 14px; font-size: 14px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; max-width: calc(100% - 32px); text-align: center; }
 .yd-pop-toast.yd-pop-on { opacity: 1; transform: translate(-50%, 0); }
 .yd-pop-toast strong { color: #FEE500; font-weight: 800; }
