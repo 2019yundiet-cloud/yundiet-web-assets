@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_222__) {
+  if (window.__YD_FOOTER_V3_223__) {
     return;
   }
-  window.__YD_FOOTER_V3_222__ = true;
+  window.__YD_FOOTER_V3_223__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -29,9 +29,10 @@
        확인용 쿼리: ?yd_ship_pause=1(강제 숨김) / =0(강제 노출) */
     /* 2026-09-27 대표 지시로 조기 복원(until 비움). 다음 연휴는 until에 KST 시각만 넣으면 된다. */
     SHIP_SCHEDULE_PAUSE: { until: '', reason: '추석 연휴 배송 중단(9/22~9/27 적용, 9/27 복원)' },
-    /* 연말연시 배송 휴무 (2026-12-23 대표 지시 · 엔티 물류센터 공지 12/23): 출고 안 하는 날. 배송 카드 날짜와 휴무 안내 창이 같이 쓴다. */
-    NO_SHIP_DAYS: ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'],
-    HOLIDAY_NOTICE: { until: '2027-01-04T00:00:00+09:00', storageKey: 'yd_holiday_notice_20261223' },
+    /* 배송 휴무 (2026-12-23 대표 지시): 도착일 계산과 휴무 안내 창이 같이 쓴다. 손으로 고치지 않는다 —
+       정본 Documents/codex/scripts/ezauto/no_ship_days.json(엔티 공지 원문 포함), `ezauto/holiday.py apply`가 아래 한 줄을 다시 쓴다.
+       off~to = 출고 안 하는 날, back = 배송 재개일, show = 창이 뜨기 시작하는 날(마지막 back 0시에 스스로 내려감). */
+    HOLIDAYS: [{"key": "yd_holiday_notice_20261223", "track": "holiday_202612", "show": "2026-12-21", "kick": "연말연시 배송 안내", "note": "통밀빵과 제주·도서산간은 하루 일찍 마감됩니다.", "periods": [{"off": "2026-12-24", "to": "2026-12-27", "back": "2026-12-28"}, {"off": "2026-12-31", "to": "2027-01-03", "back": "2027-01-04"}]}], /*YD-HOLIDAYS*/
     TOP_BANNER_AB: {
       experimentId: 'top_banner_coupon_20260817',
       storageKey: 'yd_exp_top_banner_coupon_20260817',
@@ -146,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.222', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.223', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2252,12 +2253,17 @@
     return /샐러드|그릭요거트|Fresh/i.test(title.trim());
   }
 
-  /* 출고하는 날 = 평일 중 휴무일(CONFIG.NO_SHIP_DAYS)이 아닌 날 */
+  function ydDay(key) { const p = key.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function inHoliday(key) {
+    return (CONFIG.HOLIDAYS || []).some(function(g) { return g.periods.some(function(p) { return key >= p.off && key < p.back; }); });
+  }
+
+  /* 출고하는 날 = 평일 중 휴무(CONFIG.HOLIDAYS)가 아닌 날 */
   function isShipDay(date) {
     const day = date.getDay();
     if (day === 0 || day === 6) return false;
     const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-    return (CONFIG.NO_SHIP_DAYS || []).indexOf(key) < 0;
+    return !inHoliday(key);
   }
 
   function getTodayCutoff(now) {
@@ -7326,10 +7332,15 @@
     }, 1000);
   }
 
-  /* ═══ 연말연시 배송 휴무 안내 창 (2026-12-23 대표 지시) ═══
-     하루 한 번. 결제·로그인·가입·도매·자료 페이지와 상세 레이어(iframe) 안에서는 뜨지 않는다. HOLIDAY_NOTICE.until이 지나면 스스로 멈춘다.
+  /* ═══ 배송 휴무 안내 창 (2026-12-23 대표 지시 · 디자인 고정, 날짜 글만 CONFIG.HOLIDAYS대로 바뀜) ═══
+     하루 한 번. 결제·로그인·가입·도매·자료 페이지와 상세 레이어(iframe) 안에서는 뜨지 않는다. 묶음의 마지막 재개일 0시가 지나면 스스로 멈춘다.
      확인용: ?yd_holiday=1 (하루 한 번 제한 무시·계측 제외) · &yd_now=2026-12-23T16:00 (그 시각 문구) */
-  function showHolidayNotice(now, silent) {
+  function holidayBack(g) { return ydDay(g.periods[g.periods.length - 1].back); }
+  function holidayGroup(now, ahead) {
+    return (CONFIG.HOLIDAYS || []).filter(function(g) { return now < holidayBack(g) && (ahead || now >= ydDay(g.show)); })[0];
+  }
+
+  function showHolidayNotice(g, now, silent) {
     if (qs('.yd-pop-wrap')) return false;
     const ship = getNextShipDate(now);
     const arrival = new Date(ship);
@@ -7337,31 +7348,29 @@
     const shipsToday = dayDiff(now, ship) === 0;
     const headline = dayDiff(now, arrival) === 1 ? '내일 도착 예정이에요' : formatDate(arrival) + ' 도착 예정이에요';
     /* 지난 휴무는 줄을 빼서 남은 일정만 보인다 */
-    const rows = [
-      { back: new Date(2026, 11, 28), off: '12/24(목) ~ 12/27(일) 휴무', go: '12/28(월) 배송 재개' },
-      { back: new Date(2027, 0, 4), off: '12/31(목) ~ 1/3(일) 휴무', go: '1/4(월) 배송 재개' }
-    ].filter(function(r) { return now < r.back; }).map(function(r) {
-      return '<li><span>' + r.off + '</span><b>' + r.go + '</b></li>';
+    const rows = g.periods.filter(function(p) { return now < ydDay(p.back); }).map(function(p) {
+      const off = formatDate(ydDay(p.off)) + (p.to === p.off ? '' : ' ~ ' + formatDate(ydDay(p.to)));
+      return '<li><span>' + off + ' 휴무</span><b>' + formatDate(ydDay(p.back)) + ' 배송 재개</b></li>';
     }).join('');
     const dim = document.createElement('div');
     dim.className = 'yd-pop-dim';
     const wrap = document.createElement('div');
     wrap.className = 'yd-pop-wrap yd-hd-wrap';
-    wrap.innerHTML = '<div class="yd-pop-card yd-hd-card" role="dialog" aria-modal="true" aria-label="연말연시 배송 휴무 안내">' +
+    wrap.innerHTML = '<div class="yd-pop-card yd-hd-card" role="dialog" aria-modal="true" aria-label="배송 휴무 안내">' +
       '<button type="button" class="yd-pop-x" aria-label="닫기">✕</button>' +
-      '<p class="yd-hd-kick">연말연시 배송 안내</p>' +
+      '<p class="yd-hd-kick">' + g.kick + '</p>' +
       '<p class="yd-hd-title">지금 주문하면<br>' + headline + '</p>' +
       '<p class="yd-hd-sub">' + (shipsToday ? '오늘 오후 3시까지 결제하신 주문 기준' : formatDate(ship) + '에 출발합니다') + '</p>' +
       '<ul class="yd-hd-rows">' + rows + '</ul>' +
-      '<p class="yd-hd-note">통밀빵과 제주·도서산간은 하루 일찍 마감됩니다.</p>' +
+      (g.note ? '<p class="yd-hd-note">' + g.note + '</p>' : '') +
       '<button type="button" class="yd-hd-ok">확인</button></div>';
     document.body.appendChild(dim);
     document.body.appendChild(wrap);
     const card = qs('.yd-hd-card', wrap);
     requestAnimationFrame(function() { dim.classList.add('yd-pop-on'); card.classList.add('yd-pop-on'); });
-    if (!silent) popTrack('yd_pop_view', 'holiday_202612');
+    if (!silent) popTrack('yd_pop_view', g.track);
     function close() {
-      if (!silent) popTrack('yd_pop_close', 'holiday_202612');
+      if (!silent) popTrack('yd_pop_close', g.track);
       dim.classList.remove('yd-pop-on');
       card.classList.remove('yd-pop-on');
       window.setTimeout(function() { dim.remove(); wrap.remove(); }, 320);
@@ -7373,20 +7382,20 @@
   }
 
   function bindHolidayNotice() {
-    const cfg = CONFIG.HOLIDAY_NOTICE;
-    if (IS_IFRAME || !cfg) return;
+    if (IS_IFRAME) return;
     const preview = /[?&]yd_holiday=1(?:&|$)/.test(location.search);
     const q = preview && location.search.match(/[?&]yd_now=([0-9T:-]+)/);
+    const g = holidayGroup(q ? new Date(q[1]) : new Date(), preview);
+    if (!g) return;
     if (!preview) {
-      if (Date.now() >= Date.parse(cfg.until)) return;
       if (isWholesalePage() || isLeadMagnetPage()) return;
       if (/payment|login|join|find_|mypage/i.test(location.pathname)) return;
       const stamp = new Date().toDateString();
-      try { if (window.localStorage.getItem(cfg.storageKey) === stamp) return; } catch (err) {}
+      try { if (window.localStorage.getItem(g.key) === stamp) return; } catch (err) {}
     }
     window.setTimeout(function() {
-      if (!showHolidayNotice(q ? new Date(q[1]) : new Date(), preview)) return;
-      if (!preview) { try { window.localStorage.setItem(cfg.storageKey, new Date().toDateString()); } catch (err) {} }
+      if (!showHolidayNotice(g, q ? new Date(q[1]) : new Date(), preview)) return;
+      if (!preview) { try { window.localStorage.setItem(g.key, new Date().toDateString()); } catch (err) {} }
     }, 1200);
     ydMark('holidayNotice', true, preview ? '미리보기' : '무장');
   }
@@ -9954,7 +9963,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.222] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.223] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
