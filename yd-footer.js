@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_225__) {
+  if (window.__YD_FOOTER_V3_226__) {
     return;
   }
-  window.__YD_FOOTER_V3_225__ = true;
+  window.__YD_FOOTER_V3_226__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.225', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.226', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -9010,12 +9010,12 @@
        - 도시락·간편식 팩은 672(단품 골라담기)의 필수/추가구성 옵션, 커리는 1198.
        - 672는 필수옵션(도시락) 없이 추가구성만은 담기지 않는다 — 담기 전 검증.
        - 담기 확증은 네이티브 팝업이 아니라 장바구니 API 재조회의 옵션별 수량 증가로만 판정. */
-    var CART_MAP = {
-      'orig-l': { prod: 672, m: /^\[L\]\s*오리지널\s*단백밥/ },
-      'orig-s': { prod: 672, m: /^\[S\]\s*오리지널\s*단백밥/ },
-      'bulgogi': { prod: 672, m: /단짠\s*불고기/ },
-      'jeyuk': { prod: 672, m: /직화\s*제육볶음/ },
-      'duck': { prod: 672, m: /훈제오리/ },
+    var CART_MAP = { /*YD-CURATION-MAP:START*/
+      'orig-l': { prod: 672, req: 1, m: /오리지널/, not: /\[S\]|S\s*사이즈|소스\s*포함/ },
+      'orig-s': { prod: 672, req: 1, m: /\[S\]\s*오리지널|오리지널\s*S\s*사이즈/, not: /소스\s*포함/ },
+      'bulgogi': { prod: 672, req: 1, m: /단짠\s*불고기/ },
+      'jeyuk': { prod: 672, req: 1, m: /직화\s*제육볶음/ },
+      'duck': { prod: 672, req: 1, m: /훈제오리/ },
       'chick100': { prod: 672, m: /닭가슴살\s*100g/ },
       'chick150': { prod: 672, m: /닭가슴살\s*150g/ },
       'lsjeyuk': { prod: 672, m: /저당\s*직화제육/ },
@@ -9023,7 +9023,7 @@
       'hambak': { prod: 672, m: /저당함박\s*150g/ },
       'bal-cur': { prod: 1198, m: /마살라\s*핫\s*커리/ },
       'bal-tom': null
-    };
+    }; /*YD-CURATION-MAP:END*/
 
     function recommendedItems() {
       var list = ctx.mains.slice();
@@ -9045,25 +9045,29 @@
       });
     }
     function arrz(x) { return Array.isArray(x) ? x : (x == null ? [] : [x]); }
-    function matchOption(product, rx) {
-      var groups = Array.isArray(product.options) ? product.options : [];
-      for (var g = 0; g < groups.length; g++) {
-        var grp = groups[g], vals = grp.value_list || {};
-        for (var code in vals) {
-          if (!rx.test(String(vals[code]))) { continue; }
-          var req = grp.is_require === true || grp.is_require === 'Y' || grp.is_require === 1;
+    /* 판매 중(SALE)인 옵션 가운데 딱 하나만 맞을 때만 쓴다 — 숨긴 옵션은 건너뛰고, 둘 이상 맞으면
+       엉뚱한 메뉴를 담지 않게 비운다. req가 있으면 필수 묶음(도시락)에서만 찾는다(추가구성에도 같은 메뉴 이름이 있음). */
+    function matchOption(product, mp) { /*YD-CURATION-MATCH:START*/
+      var groups = Array.isArray(product.options) ? product.options : [], hits = [];
+      groups.forEach(function(grp) {
+        var vals = grp.value_list || {};
+        var req = grp.is_require === true || grp.is_require === 'Y' || grp.is_require === 1;
+        if (mp.req && !req) { return; }
+        Object.keys(vals).forEach(function(code) {
+          var name = String(vals[code]);
+          if (!mp.m.test(name) || (mp.not && mp.not.test(name))) { return; }
           var detail = (Array.isArray(product.options_detail) ? product.options_detail : []).filter(function(d) {
             var oc = arrz(d.option_code_list), vc = arrz(d.value_code_list);
             return oc.length === 1 && String(oc[0]) === String(grp.code) && String(vc[0]) === String(code);
           })[0];
-          if (!detail || String(detail.status || '').toUpperCase() !== 'SALE') { return null; }
+          if (!detail || String(detail.status || '').toUpperCase() !== 'SALE') { return; }
           /* OMS 응답의 옵션상세 코드 필드는 code — 장바구니 API의 option_detail_code와 같은 값(실측) */
-          return { req: req, dc: detail.option_detail_code || detail.code, price: Number(detail.price) || 0,
-                   oc: [String(grp.code)], vc: [String(code)], on: [String(grp.name)], vn: [String(vals[code])] };
-        }
-      }
-      return null;
-    }
+          hits.push({ req: req, dc: detail.option_detail_code || detail.code, price: Number(detail.price) || 0,
+                      oc: [String(grp.code)], vc: [String(code)], on: [String(grp.name)], vn: [name] });
+        });
+      });
+      return hits.length === 1 ? hits[0] : null;
+    } /*YD-CURATION-MATCH:END*/
     function buildCandidates(list) {
       var items = list || recommendedItems();
       var prodSet = {};
@@ -9080,7 +9084,7 @@
             p: p,
             prod: mp && mp.prod,
             tpl: (product && product.shipping_template_code) || '',
-            opt: (mp && orderable) ? matchOption(product, mp.m) : null
+            opt: (mp && orderable) ? matchOption(product, mp) : null
           };
         });
       });
@@ -9975,7 +9979,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.225] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.226] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
