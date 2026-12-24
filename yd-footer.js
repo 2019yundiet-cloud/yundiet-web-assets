@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_224__) {
+  if (window.__YD_FOOTER_V3_225__) {
     return;
   }
-  window.__YD_FOOTER_V3_224__ = true;
+  window.__YD_FOOTER_V3_225__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.224', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.225', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -504,7 +504,7 @@
   }
 
   /* 공동구매 전용 상품: 배송 템플릿이 무료배송이라 9만원 진행바가 오해를 부른다 (알약빌더 공구 1261, 2026-09-27) */
-  const GROUPBUY_FREE_SHIP_IDS = new Set(['1261']);
+  const GROUPBUY_FREE_SHIP_IDS = new Set(['1261', '1300']);
   function isPureProteinNoShipGaugeProduct() {
     return isProductDetailPage() && (PURE_PROTEIN_NO_SHIP_GAUGE_IDS.has(currentProductIdx()) || GROUPBUY_FREE_SHIP_IDS.has(currentProductIdx()));
   }
@@ -2835,6 +2835,15 @@
                 lead: '순수단백 저당 제육 100g 20팩·30팩 · 배송비 3,900원 · 쿠폰·적립금은 적용되지 않습니다.' },
       /* 1295 = 1274 복제 또또런(YT @또또런) 챌린지 회원 전용 비공개 판매(2026-12-14~12-31) 오리지널 12팩 58,800·20팩 97,800 / 믹스 12팩 60,720·20팩 103,400. 12팩은 유료배송 3,900원(9만원 템플릿)이라 GROUPBUY_FREE_SHIP_IDS에는 넣지 않는다 */
       /* 1297 = 1274 복제 나언칠(YT @나언칠) 공구(2026-12-26 18:00~12-30) 제육·불고기·함박 12팩 66,700(+3,900) / 20팩 103,890 무료. 12팩은 유료배송(9만원 템플릿)이라 GROUPBUY_FREE_SHIP_IDS에는 넣지 않는다 */
+      /* 1300·1301 = 댕핏(YT @댕핏 fit) 공구(2027-01-04~01-08). 1300 = 1277 복제 순수단백 제육15+불고기15 30팩 64,500 무료배송 템플릿 / 1301 = 1274 복제 12팩 54,800·20팩 70,100 각 +3,900(9만원 템플릿이라 GROUPBUY_FREE_SHIP_IDS에는 1300만) */
+      '1300': { min: 1, unit: '세트',
+                title: '댕핏 × 윤식단 공동구매',
+                headline: '세트를 선택해 주세요.',
+                lead: '저당 제육 15팩 + 저당 불고기 15팩 · 무료배송 · 쿠폰·적립금은 적용되지 않습니다.' },
+      '1301': { min: 1, unit: '세트',
+                title: '댕핏 × 윤식단 공동구매',
+                headline: '세트를 선택해 주세요.',
+                lead: '12팩 / 20팩 세트 · 배송비 3,900원 · 쿠폰·적립금은 적용되지 않습니다.' },
       '1297': { min: 1, unit: '세트',
                 title: '나언칠 × 윤식단 공동구매',
                 headline: '세트를 선택해 주세요.',
@@ -3192,7 +3201,7 @@
 
     /* 순수단백은 '선택 후 금액 반영' 문구 미표기 (소유자 지시 2026-07-21) */
     /* 공동구매 상품은 차액 대신 실제 결제가를 표기 (본품가 + 옵션 차액) */
-    var ABS_PRICE_BASE = { '1261': 62590, '1269': 65520, '1274': 59400, '1275': 65370, '1276': 60480, '1277': 65880, '1278': 38000, '1279': 62400, '1280': 60720, '1293': 40500, '1295': 58800, '1297': 66700 };
+    var ABS_PRICE_BASE = { '1261': 62590, '1269': 65520, '1274': 59400, '1275': 65370, '1276': 60480, '1277': 65880, '1278': 38000, '1279': 62400, '1280': 60720, '1293': 40500, '1295': 58800, '1297': 66700, '1300': 64500, '1301': 54800 };
     var priceLabel = function(p) { if (ABS_PRICE_BASE[flowIdx]) return money(ABS_PRICE_BASE[flowIdx] + (p || 0)); return p === null ? (cfg.family === 'soonsu' ? '' : '선택 후 금액 반영') : p ? (p > 0 ? '+ ' : '- ') + money(Math.abs(p)) : '추가금 없음'; };
     var saucePattern = /볼케이노|양념치킨|블랙\s*알리오|블랙알리오|데리야끼|바베큐/;
     /* 2026-12-23 대표 「볼케이노 이대로」: 이름에 「(소스 포함)」이 붙은 새 도시락은 소스를 입혀 나와 소스가 따로 가지 않는다 */
@@ -9966,7 +9975,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.224] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.225] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
